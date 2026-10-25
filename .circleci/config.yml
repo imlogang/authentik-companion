@@ -1,0 +1,98 @@
+version: 2.1
+
+orbs:
+  node: circleci/node@7.2.1
+
+executors:
+  node:
+    docker:
+      - image: cimg/node:26.12.1
+    resource_class: logan/small
+
+commands:
+  install:
+    steps:
+      - checkout
+      - node/install-packages:
+          cache-path: ~/project/node_modules
+          cache-version: v1
+
+jobs:
+  test:
+    executor: node
+    steps:
+      - install
+      - run:
+          name: Unit tests
+          command: mkdir -p reports && npm test -- --test-reporter=spec --test-reporter=junit --test-reporter-destination=stdout --test-reporter-destination=reports/junit.xml
+      - store_test_results:
+          path: reports
+      - run:
+          name: Version consistency
+          command: npm run check-version
+
+  lint:
+    executor: node
+    steps:
+      - install
+      - run:
+          name: web-ext lint
+          command: npx web-ext lint --self-hosted
+
+  build:
+    executor: node
+    steps:
+      - install
+      - run:
+          name: Build unsigned package
+          command: npx web-ext build
+      - store_artifacts:
+          path: web-ext-artifacts
+
+  # Submits to addons.mozilla.org as "unlisted": Mozilla signs it but it's never
+  # listed publicly. Needs AMO_JWT_ISSUER / AMO_JWT_SECRET in the "amo" context.
+  sign:
+    executor: node
+    steps:
+      - install
+      - run:
+          name: Check tag matches manifest version
+          command: npm run check-version
+      - run:
+          name: Sign with AMO (unlisted)
+          no_output_timeout: 20m
+          command: |
+            npx web-ext sign \
+              --channel=unlisted \
+              --api-key="$AMO_JWT_ISSUER" \
+              --api-secret="$AMO_JWT_SECRET"
+      - store_artifacts:
+          path: web-ext-artifacts
+
+workflows:
+  commit-workflow:
+    jobs:
+      - test
+      - lint
+      - build:
+          requires:
+            - test
+            - lint
+
+  release-workflow:
+    jobs:
+      - test:
+          filters: &release-tags
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v\d+\.\d+\.\d+$/
+      - lint:
+          filters: *release-tags
+      - sign:
+          context:
+            - amo
+          requires:
+            - test
+            - lint
+          filters: *release-tags

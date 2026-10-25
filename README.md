@@ -1,0 +1,73 @@
+# authentik Companion
+
+An unofficial Firefox extension for a self-hosted [authentik](https://goauthentik.io).
+
+- **App launcher**: the toolbar popup lists your authentik applications (the same set as "My applications"), grouped and searchable.
+- **Session status**: the toolbar badge shows `!` when you're signed out and a countdown like `8m` when your session is about to expire. You also get a notification before it expires.
+- **One-click SSO**: on your apps' login pages, the extension finds the "Sign in with SSO / authentik" button and puts an icon in the address bar that clicks it. You can also have it click automatically when your authentik session is live.
+
+## How it works
+
+The extension makes no login of its own and stores no tokens. It calls the authentik API (`/api/v3/...`) with your normal browser session cookie, so whatever you're signed into in Firefox is what it sees.
+
+Permissions are requested only when needed:
+
+| Permission | Why |
+| --- | --- |
+| Your authentik site | Read your user, session expiry and app list |
+| Each app's site (optional) | Only if sign-in detection is turned on; the detector runs only on those sites |
+| `storage`, `alarms`, `notifications`, `scripting` | Settings, the once-a-minute session check, expiry warnings, registering the detector |
+
+## Development
+
+Requires Node 22+ (or Docker).
+
+```sh
+npm install
+npm test          # unit tests (node:test)
+npm run lint      # web-ext lint
+npm start         # launches a temporary Firefox profile with the extension loaded
+npm run build     # unsigned zip in web-ext-artifacts/
+```
+
+Without a local Node install:
+
+```sh
+docker run --rm -v "$PWD":/app -w /app node:24-alpine sh -c "npm install && npm test"
+```
+
+To try it in your everyday Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and pick `manifest.json`. It stays loaded until Firefox restarts.
+
+### First run
+
+1. Open the extension's settings, enter your authentik URL, and click **Connect**.
+2. Sign in to authentik in a normal tab if you aren't already. Within a minute the popup should show your name and apps.
+3. Optional: turn on **Detect SSO buttons on my apps** and grant access to the app sites it lists.
+
+If the popup says "Signed out" even though you're signed in, Firefox isn't sending the authentik cookie with the extension's requests. Check whether you're signed in inside a Container tab: the extension only sees the default container's cookies.
+
+## Releasing (signed, unlisted)
+
+Release Firefox only installs extensions signed by Mozilla. CI submits builds to addons.mozilla.org on the **unlisted** channel: Mozilla signs them automatically, and they never appear in the public catalog.
+
+One-time setup:
+
+1. Create API credentials at <https://addons.mozilla.org/developers/addon/api/key/>.
+2. In CircleCI, create a context named `amo` with `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`.
+
+To release:
+
+1. Bump `version` in both `manifest.json` and `package.json`. CI fails if they differ from each other or from the tag.
+2. Commit, then tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
+3. The `sign` job stores the signed `.xpi` as a build artifact. Open it in Firefox to install.
+
+Mozilla runs an automated review on each upload, so the job can take a few minutes.
+
+Installed copies won't auto-update. If you want that later, host an `updates.json` somewhere and add `update_url` under `browser_specific_settings.gecko` in the manifest.
+
+## CI
+
+`.circleci/config.yml`:
+
+- **Every commit**: unit tests (results in the Tests tab), `web-ext lint`, and an unsigned build artifact.
+- **`vX.Y.Z` tags**: tests, lint, a version check, then AMO signing.

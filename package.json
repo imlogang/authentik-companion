@@ -1,0 +1,17 @@
+{
+  "name": "authentik-companion",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Unofficial Firefox companion for a self-hosted authentik",
+  "scripts": {
+    "test": "node --test",
+    "lint": "web-ext lint",
+    "build": "web-ext build",
+    "start": "web-ext run",
+    "check-version": "node scripts/check-version.js"
+  },
+  "devDependencies": {
+    "web-ext": "^10.8.0"
+  }
+}

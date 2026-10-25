@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>authentik Companion settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1>authentik Companion</h1>
+
+      <section>
+        <h2>Connection</h2>
+        <label for="base-url">authentik URL</label>
+        <div class="row">
+          <input id="base-url" type="url" placeholder="https://auth.example.com" spellcheck="false" />
+          <button id="connect">Connect</button>
+        </div>
+        <p class="hint">
+          The extension uses your normal authentik browser session. It stores no passwords or tokens.
+        </p>
+        <p id="connection-status" class="status" role="status"></p>
+      </section>
+
+      <section>
+        <h2>Session warnings</h2>
+        <label for="warn-minutes">Warn when the session expires within</label>
+        <div class="row narrow">
+          <input id="warn-minutes" type="number" min="1" max="1440" />
+          <span>minutes</span>
+        </div>
+      </section>
+
+      <section>
+        <h2>Sign-in detection</h2>
+        <p class="hint">
+          On the login pages of your authentik apps, finds the "Sign in with SSO" button and shows a
+          one-click icon in the address bar. This needs access to each app's site.
+        </p>
+        <label class="check">
+          <input id="detect-sign-in" type="checkbox" />
+          Detect SSO buttons on my apps
+        </label>
+        <label class="check indent">
+          <input id="auto-sign-in" type="checkbox" />
+          Click it automatically when my authentik session is live
+        </label>
+        <p id="detect-status" class="status" role="status"></p>
+        <button id="grant-apps" hidden>Allow access to apps</button>
+      </section>
+    </main>
+    <script src="options.js" type="module"></script>
+  </body>
+</html>

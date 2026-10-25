@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <div id="status" class="status">
+        <span class="dot"></span>
+        <span id="status-text">Checking…</span>
+      </div>
+      <button id="primary" class="link" hidden></button>
+    </header>
+    <input id="search" type="search" placeholder="Search apps" autocomplete="off" hidden />
+    <main id="apps"></main>
+    <footer>
+      <button id="open-authentik" class="link" hidden>Open authentik</button>
+      <button id="options" class="link">Settings</button>
+    </footer>
+    <script src="popup.js" type="module"></script>
+  </body>
+</html>
