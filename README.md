@@ -2,7 +2,9 @@
 
 An unofficial Firefox extension for a self-hosted [authentik](https://goauthentik.io).
 
-- **App launcher**: the toolbar popup lists your authentik applications (the same set as "My applications"), grouped and searchable.
+- **App launcher**: the toolbar popup lists your authentik applications (the same set as "My applications"), grouped and searchable. Star apps to pin them to the **Favorites** tab; the **Recent** tab shows what you opened last.
+- **Address-bar search**: type `ak` and a space in the address bar, then part of an app's name (`ak son`), and pick a suggestion or press Enter to open the best match.
+- **App health**: each app in the launcher gets a green or red dot from a quick request to its launch URL every few minutes. A redirect to the login page counts as up; gateway errors (502/503/504), timeouts and connection failures count as down.
 - **Session status**: the toolbar badge shows `!` when you're signed out and a countdown like `8m` when your session is about to expire. You also get a notification before it expires.
 - **One-click SSO**: on your apps' login pages, the extension finds the "Sign in with SSO / authentik" button and puts an icon in the address bar that clicks it. You can also have it click automatically when your authentik session is live.
 
@@ -15,7 +17,7 @@ Permissions are requested only when needed:
 | Permission | Why |
 | --- | --- |
 | Your authentik site | Read your user, session expiry and app list |
-| Each app's site (optional) | Only if sign-in detection is turned on; the detector runs only on those sites |
+| Each app's site (optional) | Requested when you turn on health dots or sign-in detection. Used for health checks and the detector; apps without access show no health dot |
 | `storage`, `alarms`, `notifications`, `scripting` | Settings, the once-a-minute session check, expiry warnings, registering the detector |
 
 ## Development
