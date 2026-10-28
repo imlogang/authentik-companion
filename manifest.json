@@ -22,6 +22,9 @@
     "default_title": "Sign in with authentik",
     "default_icon": "icons/icon.svg"
   },
+  "omnibox": {
+    "keyword": "ak"
+  },
   "options_ui": {
     "page": "src/options/options.html",
     "open_in_tab": true
@@ -29,6 +32,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "authentik-companion@lgodsey",
+      "update_url": "https://gitea.logangodsey.com/imlogang/authentik-companion/raw/branch/updates/updates.json",
       "strict_min_version": "142.0",
       "data_collection_permissions": {
         "required": ["none"]

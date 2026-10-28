@@ -102,6 +102,39 @@ footer {
   font: inherit;
 }
 
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 8px 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Search results ignore the active tab, so don't suggest otherwise. */
+.tabs.searching {
+  opacity: 0.5;
+}
+
+.tabs button {
+  margin-bottom: -1px;
+  padding: 4px 8px 6px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tabs button:hover {
+  color: var(--fg);
+}
+
+.tabs button[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--fg);
+  font-weight: 600;
+}
+
 main {
   max-height: 420px;
   overflow-y: auto;
@@ -117,11 +150,23 @@ main {
   letter-spacing: 0.04em;
 }
 
-.app {
+.app-row {
   display: flex;
   align-items: center;
+  border-radius: 6px;
+}
+
+.app-row:hover,
+.app-row:focus-within {
+  background: var(--hover);
+}
+
+.app {
+  display: flex;
+  flex: 1;
+  align-items: center;
   gap: 10px;
-  width: 100%;
+  min-width: 0;
   padding: 6px;
   border: 0;
   border-radius: 6px;
@@ -132,13 +177,34 @@ main {
   cursor: pointer;
 }
 
-.app:hover,
 .app:focus-visible {
-  background: var(--hover);
   outline: none;
 }
 
+.star {
+  flex: none;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  visibility: hidden;
+}
+
+.app-row:hover .star,
+.app-row:focus-within .star,
+.star[aria-pressed="true"] {
+  visibility: visible;
+}
+
+.star[aria-pressed="true"] {
+  color: var(--warn);
+}
+
 .icon {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
@@ -156,6 +222,19 @@ main {
   height: 100%;
   object-fit: contain;
 }
+
+.health {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--bg);
+  border-radius: 50%;
+}
+
+.health.up { background: var(--ok); }
+.health.down { background: var(--bad); }
 
 .app-text {
   min-width: 0;

@@ -6,11 +6,19 @@ import {
   getCurrentSessionExpiry,
   getMe,
 } from "./lib/authentik.js";
+import { searchApps } from "./lib/app-search.js";
+import { checkApps } from "./lib/health.js";
+import { noteLaunch } from "./lib/usage.js";
 
 const ALARM = "refresh";
 const CONTENT_SCRIPT_ID = "sso-detect";
 const EXPIRY_NOTIFICATION = "session-expiring";
 const APPS_MAX_AGE_MS = 10 * 60 * 1000;
+// Health is re-checked in the background every few minutes, and sooner when
+// the popup opens.
+const HEALTH_MAX_AGE_MS = 5 * 60 * 1000;
+const HEALTH_POPUP_MAX_AGE_MS = 60 * 1000;
+const OMNIBOX_SUGGESTIONS = 6;
 
 const COLORS = { bad: "#d93025", warn: "#f29900", muted: "#80868b" };
 
@@ -162,11 +170,69 @@ async function onSsoFound(tab, label) {
   }
 }
 
+let healthInFlight = null;
+
+function refreshHealth(opts) {
+  if (!healthInFlight) healthInFlight = doRefreshHealth(opts).finally(() => (healthInFlight = null));
+  return healthInFlight;
+}
+
+async function doRefreshHealth({ maxAgeMs = HEALTH_MAX_AGE_MS } = {}) {
+  const settings = await getSettings();
+  if (!settings.showHealth || !settings.baseUrl) return;
+  const { healthCheckedAt = 0 } = await browser.storage.session.get("healthCheckedAt");
+  if (Date.now() - healthCheckedAt < maxAgeMs) return;
+
+  const { apps = [] } = await browser.storage.local.get("apps");
+  const granted = new Set((await browser.permissions.getAll()).origins || []);
+  const health = await checkApps(apps, { canReach: (origin) => granted.has(originPattern(origin)) });
+  await browser.storage.session.set({ health, healthCheckedAt: Date.now() });
+}
+
 async function getPopupData() {
   const state = await refresh();
   const { apps = [] } = await browser.storage.local.get("apps");
   const { baseUrl } = await getSettings();
+  // The popup picks up results from storage when they land.
+  refreshHealth({ maxAgeMs: HEALTH_POPUP_MAX_AGE_MS }).catch(console.error);
   return { state, apps, baseUrl };
+}
+
+function openUrl(url, disposition) {
+  switch (disposition) {
+    case "newForegroundTab":
+      return browser.tabs.create({ url });
+    case "newBackgroundTab":
+      return browser.tabs.create({ url, active: false });
+    default:
+      return browser.tabs.update({ url });
+  }
+}
+
+// Picking a suggestion hands us its launch URL; pressing Enter on plain text
+// opens the best match, or authentik itself when nothing matches.
+async function onOmniboxEntered(text, disposition) {
+  const { apps = [] } = await browser.storage.local.get("apps");
+  const app = apps.find((a) => a.launchUrl === text) || searchApps(apps, text)[0];
+  if (app) {
+    await noteLaunch(app.slug);
+    return openUrl(app.launchUrl, disposition);
+  }
+  const { baseUrl } = await getSettings();
+  if (baseUrl) return openUrl(baseUrl, disposition);
+  return browser.runtime.openOptionsPage();
+}
+
+async function onOmniboxChanged(text, suggest) {
+  const { apps = [] } = await browser.storage.local.get("apps");
+  suggest(
+    searchApps(apps, text)
+      .slice(0, OMNIBOX_SUGGESTIONS)
+      .map((app) => ({
+        content: app.launchUrl,
+        description: app.group ? `${app.name} (${app.group})` : app.name,
+      })),
+  );
 }
 
 function setup() {
@@ -179,7 +245,18 @@ browser.runtime.onInstalled.addListener(setup);
 browser.runtime.onStartup.addListener(setup);
 
 browser.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === ALARM) refresh().catch(console.error);
+  if (alarm.name !== ALARM) return;
+  refresh()
+    .then(() => refreshHealth())
+    .catch(console.error);
+});
+
+browser.omnibox.setDefaultSuggestion({ description: "Open an authentik app (type to search)" });
+browser.omnibox.onInputChanged.addListener((text, suggest) => {
+  onOmniboxChanged(text, suggest).catch(console.error);
+});
+browser.omnibox.onInputEntered.addListener((text, disposition) => {
+  onOmniboxEntered(text, disposition).catch(console.error);
 });
 
 browser.runtime.onMessage.addListener((msg, sender) => {
@@ -189,7 +266,9 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     case "getPopupData":
       return getPopupData();
     case "settingsChanged":
-      return syncContentScript().then(() => refresh({ forceApps: true }));
+      return syncContentScript()
+        .then(() => refresh({ forceApps: true }))
+        .then(() => refreshHealth({ maxAgeMs: 0 }));
     default:
       return undefined;
   }
@@ -205,5 +284,11 @@ browser.notifications.onClicked.addListener(async (id) => {
   if (baseUrl) browser.tabs.create({ url: baseUrl });
 });
 
-browser.permissions.onAdded.addListener(() => syncContentScript().catch(console.error));
-browser.permissions.onRemoved.addListener(() => syncContentScript().catch(console.error));
+function onPermissionsChanged() {
+  syncContentScript()
+    .then(() => refreshHealth({ maxAgeMs: 0 }))
+    .catch(console.error);
+}
+
+browser.permissions.onAdded.addListener(onPermissionsChanged);
+browser.permissions.onRemoved.addListener(onPermissionsChanged);

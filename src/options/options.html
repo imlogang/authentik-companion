@@ -32,6 +32,20 @@
       </section>
 
       <section>
+        <h2>App health</h2>
+        <p class="hint">
+          Shows a green or red dot on each app in the launcher, from a quick request to its launch URL
+          every few minutes. This needs access to each app's site; apps without access show no dot.
+        </p>
+        <label class="check">
+          <input id="show-health" type="checkbox" />
+          Show app health dots
+        </label>
+        <p id="health-status" class="status" role="status"></p>
+        <button id="grant-apps-health" hidden>Allow access to apps</button>
+      </section>
+
+      <section>
         <h2>Sign-in detection</h2>
         <p class="hint">
           On the login pages of your authentik apps, finds the "Sign in with SSO" button and shows a

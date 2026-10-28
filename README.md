@@ -2,7 +2,9 @@
 
 An unofficial Firefox extension for a self-hosted [authentik](https://goauthentik.io).
 
-- **App launcher**: the toolbar popup lists your authentik applications (the same set as "My applications"), grouped and searchable.
+- **App launcher**: the toolbar popup lists your authentik applications (the same set as "My applications"), grouped and searchable. Star apps to pin them to the **Favorites** tab; the **Recent** tab shows what you opened last.
+- **Address-bar search**: type `ak` and a space in the address bar, then part of an app's name (`ak son`), and pick a suggestion or press Enter to open the best match.
+- **App health**: each app in the launcher gets a green or red dot from a quick request to its launch URL every few minutes. A redirect to the login page counts as up; gateway errors (502/503/504), timeouts and connection failures count as down.
 - **Session status**: the toolbar badge shows `!` when you're signed out and a countdown like `8m` when your session is about to expire. You also get a notification before it expires.
 - **One-click SSO**: on your apps' login pages, the extension finds the "Sign in with SSO / authentik" button and puts an icon in the address bar that clicks it. You can also have it click automatically when your authentik session is live.
 
@@ -15,7 +17,7 @@ Permissions are requested only when needed:
 | Permission | Why |
 | --- | --- |
 | Your authentik site | Read your user, session expiry and app list |
-| Each app's site (optional) | Only if sign-in detection is turned on; the detector runs only on those sites |
+| Each app's site (optional) | Requested when you turn on health dots or sign-in detection. Used for health checks and the detector; apps without access show no health dot |
 | `storage`, `alarms`, `notifications`, `scripting` | Settings, the once-a-minute session check, expiry warnings, registering the detector |
 
 ## Development
@@ -54,20 +56,25 @@ One-time setup:
 
 1. Create API credentials at <https://addons.mozilla.org/developers/addon/api/key/>.
 2. In CircleCI, create a context named `amo` with `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`.
+3. For auto-updates, create a GitHub fine-grained token for this repo only with **Contents: Read and write**, and add it to the `amo` context as `GITHUB_UPDATES_TOKEN`.
 
 To release:
 
 1. Bump `version` in both `manifest.json` and `package.json`. CI fails if they differ from each other or from the tag.
 2. Commit, then tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
-3. The `sign` job stores the signed `.xpi` as a build artifact. Open it in Firefox to install.
+3. The `sign` job stores the signed `.xpi` as a build artifact. Then `publish-update` commits it and an updated `updates.json` to the `updates` branch.
 
 Mozilla runs an automated review on each upload, so the job can take a few minutes.
 
-Installed copies won't auto-update. If you want that later, host an `updates.json` somewhere and add `update_url` under `browser_specific_settings.gecko` in the manifest.
+### Auto-updates
+
+The manifest's `update_url` points at `updates.json` on the `updates` branch of the Gitea mirror (`gitea.logangodsey.com`, reachable only on the home network). Firefox checks it about once a day, and Gitea syncs the mirror every 8 hours, so a release can take up to a day or so to arrive. To update right away, go to `about:addons` → gear menu → **Check for Updates**. You can also sync the mirror first from its Gitea settings.
+
+Copies older than 0.2.0 have no `update_url`, so install 0.2.0 by hand once.
 
 ## CI
 
 `.circleci/config.yml`:
 
 - **Every commit**: unit tests (results in the Tests tab), `web-ext lint`, and an unsigned build artifact.
-- **`vX.Y.Z` tags**: tests, lint, a version check, then AMO signing.
+- **`vX.Y.Z` tags**: tests, lint, a version check, AMO signing, then publishing to the `updates` branch.

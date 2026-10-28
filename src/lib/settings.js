@@ -3,6 +3,7 @@ export const DEFAULTS = {
   warnMinutes: 10,
   autoSignIn: false,
   detectSignIn: false,
+  showHealth: true,
 };
 
 export async function getSettings() {

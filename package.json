@@ -6,7 +6,7 @@
   "description": "Unofficial Firefox companion for a self-hosted authentik",
   "scripts": {
     "test": "node --test",
-    "lint": "web-ext lint",
+    "lint": "web-ext lint --self-hosted",
     "build": "web-ext build",
     "start": "web-ext run",
     "check-version": "node scripts/check-version.js"

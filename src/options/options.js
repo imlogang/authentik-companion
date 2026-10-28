@@ -24,6 +24,7 @@ async function render() {
   $("detect-sign-in").checked = settings.detectSignIn;
   $("auto-sign-in").checked = settings.autoSignIn;
   $("auto-sign-in").disabled = !settings.detectSignIn;
+  $("show-health").checked = settings.showHealth;
 
   const { state } = await browser.storage.session.get("state");
   const messages = {
@@ -41,6 +42,19 @@ async function render() {
   const missing = appPatterns.filter((p) => !granted.has(p));
 
   $("grant-apps").hidden = !settings.detectSignIn || missing.length === 0;
+  $("grant-apps-health").hidden = !settings.showHealth || missing.length === 0;
+  if (!settings.showHealth || !appPatterns.length) {
+    setStatus("health-status", "");
+  } else if (missing.length) {
+    setStatus(
+      "health-status",
+      `Checking ${appPatterns.length - missing.length} of ${appPatterns.length} app sites.`,
+      "bad",
+    );
+  } else {
+    setStatus("health-status", `Checking all ${appPatterns.length} app sites.`, "ok");
+  }
+
   if (!settings.detectSignIn) {
     setStatus("detect-status", "");
   } else if (!appPatterns.length) {
@@ -105,6 +119,24 @@ $("grant-apps").addEventListener("click", () => {
 
 $("auto-sign-in").addEventListener("change", async (e) => {
   await browser.storage.local.set({ autoSignIn: e.target.checked });
+});
+
+$("show-health").addEventListener("change", (e) => {
+  const enabled = e.target.checked;
+  const request = enabled && appPatterns.length ? requestAppAccess() : Promise.resolve(true);
+  request
+    .then(async () => {
+      await browser.storage.local.set({ showHealth: enabled });
+      if (!enabled) await browser.storage.session.remove(["health", "healthCheckedAt"]);
+      await notifyBackground();
+    })
+    .catch((err) => setStatus("health-status", err.message, "bad"));
+});
+
+$("grant-apps-health").addEventListener("click", () => {
+  requestAppAccess()
+    .then(notifyBackground)
+    .catch((err) => setStatus("health-status", err.message, "bad"));
 });
 
 render();

@@ -1,11 +1,32 @@
+import { searchApps } from "../lib/app-search.js";
+import { noteLaunch, pickApps, toggleFavorite } from "../lib/usage.js";
+
 const $ = (id) => document.getElementById(id);
+
+const TABS = ["all", "favorites", "recent"];
+const EMPTY_TEXT = {
+  all: "No apps",
+  favorites: "Star an app to pin it here",
+  recent: "Apps you open will show up here",
+};
+const HEALTH_TITLE = { up: "Reachable", down: "Not responding" };
 
 let apps = [];
 let baseUrl = "";
+let favorites = [];
+let recents = [];
+let health = {};
+let showHealth = true;
+let tab = "all";
 
 function openTab(url) {
   browser.tabs.create({ url });
   window.close();
+}
+
+async function launch(app) {
+  await noteLaunch(app.slug);
+  openTab(app.launchUrl);
 }
 
 function renderStatus(state, settingsWarnMinutes = 10) {
@@ -50,7 +71,7 @@ function iconFor(app) {
   const box = document.createElement("span");
   box.className = "icon";
   const fallback = () => {
-    box.textContent = app.name.charAt(0).toUpperCase();
+    box.prepend(app.name.charAt(0).toUpperCase());
   };
   if (app.iconUrl) {
     const img = document.createElement("img");
@@ -64,28 +85,65 @@ function iconFor(app) {
   } else {
     fallback();
   }
+
+  const status = showHealth ? health[app.launchUrl] : undefined;
+  if (status === "up" || status === "down") {
+    const dot = document.createElement("span");
+    dot.className = `health ${status}`;
+    dot.title = HEALTH_TITLE[status];
+    box.append(dot);
+  }
   return box;
 }
 
-function renderApps() {
-  const container = $("apps");
-  container.replaceChildren();
-  const query = $("search").value.trim().toLowerCase();
-  const visible = apps.filter(
-    (a) => !query || `${a.name} ${a.group} ${a.description}`.toLowerCase().includes(query),
-  );
+function appRow(app) {
+  const row = document.createElement("div");
+  row.className = "app-row";
 
-  if (!visible.length) {
-    if (apps.length || query) {
-      const empty = document.createElement("div");
-      empty.className = "empty";
-      empty.textContent = query ? "No matching apps" : "No apps";
-      container.append(empty);
-    }
-    return;
+  const btn = document.createElement("button");
+  btn.className = "app";
+  btn.title = app.launchUrl;
+  btn.onclick = () => launch(app);
+
+  const textBox = document.createElement("span");
+  textBox.className = "app-text";
+  const name = document.createElement("div");
+  name.className = "app-name";
+  name.textContent = app.name;
+  textBox.append(name);
+  if (app.description) {
+    const desc = document.createElement("div");
+    desc.className = "app-desc";
+    desc.textContent = app.description;
+    textBox.append(desc);
   }
+  btn.append(iconFor(app), textBox);
 
-  const groups = Map.groupBy(visible, (a) => a.group);
+  const starred = favorites.includes(app.slug);
+  const star = document.createElement("button");
+  star.className = "star";
+  star.textContent = starred ? "★" : "☆";
+  star.title = starred ? "Remove from favorites" : "Add to favorites";
+  star.setAttribute("aria-pressed", String(starred));
+  star.onclick = async () => {
+    favorites = toggleFavorite(favorites, app.slug);
+    await browser.storage.local.set({ favorites });
+    renderApps();
+  };
+
+  row.append(btn, star);
+  return row;
+}
+
+function showEmpty(container, text) {
+  const empty = document.createElement("div");
+  empty.className = "empty";
+  empty.textContent = text;
+  container.append(empty);
+}
+
+function renderGrouped(container, list) {
+  const groups = Map.groupBy(list, (a) => a.group);
   const names = [...groups.keys()].sort((a, b) => (a === "") - (b === "") || a.localeCompare(b));
   for (const group of names) {
     if (group) {
@@ -95,32 +153,48 @@ function renderApps() {
       container.append(heading);
     }
     for (const app of groups.get(group).sort((a, b) => a.name.localeCompare(b.name))) {
-      const btn = document.createElement("button");
-      btn.className = "app";
-      btn.title = app.launchUrl;
-      btn.onclick = () => openTab(app.launchUrl);
-
-      const textBox = document.createElement("span");
-      textBox.className = "app-text";
-      const name = document.createElement("div");
-      name.className = "app-name";
-      name.textContent = app.name;
-      textBox.append(name);
-      if (app.description) {
-        const desc = document.createElement("div");
-        desc.className = "app-desc";
-        desc.textContent = app.description;
-        textBox.append(desc);
-      }
-      btn.append(iconFor(app), textBox);
-      container.append(btn);
+      container.append(appRow(app));
     }
   }
+}
+
+function renderApps() {
+  const container = $("apps");
+  container.replaceChildren();
+  const query = $("search").value.trim();
+
+  // Searching always covers every app, whichever tab is open.
+  $("tabs").classList.toggle("searching", Boolean(query));
+  if (query) {
+    const matches = searchApps(apps, query);
+    if (!matches.length) return showEmpty(container, "No matching apps");
+    for (const app of matches) container.append(appRow(app));
+    return;
+  }
+
+  if (!apps.length) return;
+  if (tab === "all") return renderGrouped(container, apps);
+
+  const list =
+    tab === "favorites"
+      ? pickApps(apps, favorites).sort((a, b) => a.name.localeCompare(b.name))
+      : pickApps(apps, recents);
+  if (!list.length) return showEmpty(container, EMPTY_TEXT[tab]);
+  for (const app of list) container.append(appRow(app));
+}
+
+function selectTab(name) {
+  tab = TABS.includes(name) ? name : "all";
+  for (const btn of $("tabs").querySelectorAll("[data-tab]")) {
+    btn.setAttribute("aria-selected", String(btn.dataset.tab === tab));
+  }
+  renderApps();
 }
 
 function showApps(list) {
   apps = list;
   $("search").hidden = apps.length < 6;
+  $("tabs").hidden = !apps.length;
   renderApps();
 }
 
@@ -131,10 +205,36 @@ async function init() {
   $("search").addEventListener("keydown", (e) => {
     if (e.key === "Enter") document.querySelector(".app")?.click();
   });
+  for (const btn of $("tabs").querySelectorAll("[data-tab]")) {
+    btn.onclick = () => {
+      selectTab(btn.dataset.tab);
+      browser.storage.local.set({ popupTab: tab });
+    };
+  }
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === "session" && changes.health) {
+      health = changes.health.newValue || {};
+      renderApps();
+    }
+  });
 
   // Render the cached list immediately, then refresh in the background.
-  const cached = await browser.storage.local.get(["apps", "baseUrl", "warnMinutes"]);
+  const cached = await browser.storage.local.get([
+    "apps",
+    "baseUrl",
+    "warnMinutes",
+    "favorites",
+    "recents",
+    "popupTab",
+    "showHealth",
+  ]);
+  ({ health = {} } = await browser.storage.session.get("health"));
   baseUrl = cached.baseUrl || "";
+  favorites = cached.favorites || [];
+  recents = cached.recents || [];
+  showHealth = cached.showHealth ?? true;
+  tab = TABS.includes(cached.popupTab) ? cached.popupTab : "all";
+  selectTab(tab);
   showApps(cached.apps || []);
 
   const data = await browser.runtime.sendMessage({ type: "getPopupData" });
