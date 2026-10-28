@@ -56,20 +56,25 @@ One-time setup:
 
 1. Create API credentials at <https://addons.mozilla.org/developers/addon/api/key/>.
 2. In CircleCI, create a context named `amo` with `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`.
+3. For auto-updates, create a GitHub fine-grained token for this repo only with **Contents: Read and write**, and put it in a CircleCI context named `github-updates` as `GITHUB_UPDATES_TOKEN`.
 
 To release:
 
 1. Bump `version` in both `manifest.json` and `package.json`. CI fails if they differ from each other or from the tag.
 2. Commit, then tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
-3. The `sign` job stores the signed `.xpi` as a build artifact. Open it in Firefox to install.
+3. The `sign` job stores the signed `.xpi` as a build artifact. Then `publish-update` commits it and an updated `updates.json` to the `updates` branch.
 
 Mozilla runs an automated review on each upload, so the job can take a few minutes.
 
-Installed copies won't auto-update. If you want that later, host an `updates.json` somewhere and add `update_url` under `browser_specific_settings.gecko` in the manifest.
+### Auto-updates
+
+The manifest's `update_url` points at `updates.json` on the `updates` branch of the Gitea mirror (`gitea.logangodsey.com`, reachable only on the home network). Firefox checks it about once a day, and Gitea syncs the mirror every 8 hours, so a release can take up to a day or so to arrive. To update right away, go to `about:addons` → gear menu → **Check for Updates**. You can also sync the mirror first from its Gitea settings.
+
+Copies older than 0.2.0 have no `update_url`, so install 0.2.0 by hand once.
 
 ## CI
 
 `.circleci/config.yml`:
 
 - **Every commit**: unit tests (results in the Tests tab), `web-ext lint`, and an unsigned build artifact.
-- **`vX.Y.Z` tags**: tests, lint, a version check, then AMO signing.
+- **`vX.Y.Z` tags**: tests, lint, a version check, AMO signing, then publishing to the `updates` branch.

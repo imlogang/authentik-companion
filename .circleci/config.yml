@@ -68,6 +68,23 @@ jobs:
               --api-secret="$AMO_JWT_SECRET"
       - store_artifacts:
           path: web-ext-artifacts
+      - persist_to_workspace:
+          root: .
+          paths:
+            - web-ext-artifacts
+
+  # Commits the signed .xpi and updates.json to the "updates" branch, which Gitea
+  # mirrors for Firefox's update_url. Needs GITHUB_UPDATES_TOKEN in the
+  # "github-updates" context.
+  publish-update:
+    executor: node
+    steps:
+      - checkout
+      - attach_workspace:
+          at: .
+      - run:
+          name: Publish to the updates branch
+          command: ./scripts/publish-update.sh
 
 workflows:
   commit-workflow:
@@ -95,4 +112,10 @@ workflows:
           requires:
             - test
             - lint
+          filters: *release-tags
+      - publish-update:
+          context:
+            - github-updates
+          requires:
+            - sign
           filters: *release-tags
