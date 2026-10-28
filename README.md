@@ -56,7 +56,7 @@ One-time setup:
 
 1. Create API credentials at <https://addons.mozilla.org/developers/addon/api/key/>.
 2. In CircleCI, create a context named `amo` with `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`.
-3. For auto-updates, create a GitHub fine-grained token for this repo only with **Contents: Read and write**, and put it in a CircleCI context named `github-updates` as `GITHUB_UPDATES_TOKEN`.
+3. For auto-updates, create a GitHub fine-grained token for this repo only with **Contents: Read and write**, and add it to the `amo` context as `GITHUB_UPDATES_TOKEN`.
 
 To release:
 

@@ -74,8 +74,8 @@ jobs:
             - web-ext-artifacts
 
   # Commits the signed .xpi and updates.json to the "updates" branch, which Gitea
-  # mirrors for Firefox's update_url. Needs GITHUB_UPDATES_TOKEN in the
-  # "github-updates" context.
+  # mirrors for Firefox's update_url. Needs GITHUB_UPDATES_TOKEN in the "amo"
+  # context.
   publish-update:
     executor: node
     steps:
@@ -115,7 +115,7 @@ workflows:
           filters: *release-tags
       - publish-update:
           context:
-            - github-updates
+            - amo
           requires:
             - sign
           filters: *release-tags
