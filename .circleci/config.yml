@@ -2,11 +2,18 @@ version: 2.1
 
 orbs:
   node: circleci/node@7.2.1
+  browser-tools: circleci/browser-tools@2.4.3
 
 executors:
   node:
     docker:
       - image: cimg/node:26.13.1
+    resource_class: logan/small
+  # Same Node image with Xvfb and browser libraries; Firefox and geckodriver
+  # come from the browser-tools orb.
+  node-browsers:
+    docker:
+      - image: cimg/node:26.13.1-browsers
     resource_class: logan/small
 
 commands:
@@ -30,6 +37,30 @@ jobs:
       - run:
           name: Version consistency
           command: npm run check-version
+
+  # The extension in a real Firefox against a fake authentik (e2e/).
+  e2e:
+    executor: node-browsers
+    steps:
+      - install
+      - browser-tools/install_firefox
+      - browser-tools/install_geckodriver
+      - run:
+          name: End-to-end tests
+          # Same as `npm run test:e2e`, with reporters before the file glob
+          # (node passes anything after the files to the tests instead).
+          command: |
+            mkdir -p reports
+            node --test --test-concurrency=1 \
+              --test-reporter=spec --test-reporter-destination=stdout \
+              --test-reporter=junit --test-reporter-destination=reports/e2e-junit.xml \
+              'e2e/*.e2e.js'
+      - store_test_results:
+          path: reports
+      # Screenshots of failed tests.
+      - store_artifacts:
+          path: reports/e2e
+          destination: e2e-screenshots
 
   lint:
     executor: node
@@ -91,10 +122,12 @@ workflows:
     jobs:
       - test
       - lint
+      - e2e
       - build:
           requires:
             - test
             - lint
+            - e2e
 
   release-workflow:
     jobs:
@@ -106,12 +139,15 @@ workflows:
               only: /^v\d+\.\d+\.\d+$/
       - lint:
           filters: *release-tags
+      - e2e:
+          filters: *release-tags
       - sign:
           context:
             - amo
           requires:
             - test
             - lint
+            - e2e
           filters: *release-tags
       - publish-update:
           context:
