@@ -9,9 +9,11 @@
     "lint": "web-ext lint --self-hosted",
     "build": "web-ext build",
     "start": "web-ext run",
-    "check-version": "node scripts/check-version.js"
+    "check-version": "node scripts/check-version.js",
+    "test:e2e": "node --test --test-concurrency=1 'e2e/*.e2e.js'"
   },
   "devDependencies": {
+    "selenium-webdriver": "^4.52.0",
     "web-ext": "^10.8.0"
   }
 }

@@ -27,6 +27,7 @@ Requires Node 22+ (or Docker).
 ```sh
 npm install
 npm test          # unit tests (node:test)
+npm run test:e2e  # end-to-end tests in a real Firefox (see below)
 npm run lint      # web-ext lint
 npm start         # launches a temporary Firefox profile with the extension loaded
 npm run build     # unsigned zip in web-ext-artifacts/
@@ -37,6 +38,14 @@ Without a local Node install:
 ```sh
 docker run --rm -v "$PWD":/app -w /app node:24-alpine sh -c "npm install && npm test"
 ```
+
+### End-to-end tests
+
+`e2e/` loads the built extension into a headless Firefox with Selenium and runs it against a fake authentik (`e2e/fake-authentik.js`). That one server acts as Firefox's proxy for every hostname: `auth.test` is the authentik API, and `dash.test`, `wiki.test` and `down.test` are apps (a login page with an SSO button, a plain page, and a 502). Requests are HTTPS because MV3 extension pages upgrade insecure requests. The server terminates the tunnels with a throwaway self-signed certificate made by `openssl`, which the session accepts.
+
+The tests cover connecting, the app list (including the pre-`@accessible` fallback), search, signed-out and expiring badges, health dots, favorites and recents, and SSO detection with auto-click.
+
+Requirements: Firefox 142 or newer and `openssl`. Selenium finds or downloads geckodriver itself. Set `FIREFOX_BIN` to use a specific Firefox and `E2E_HEADFUL=1` to watch it run. Screenshots of failed tests land in `reports/e2e/`.
 
 To try it in your everyday Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and pick `manifest.json`. It stays loaded until Firefox restarts.
 
@@ -76,5 +85,7 @@ Copies older than 0.2.0 have no `update_url`, so install 0.2.0 by hand once.
 
 `.circleci/config.yml`:
 
-- **Every commit**: unit tests (results in the Tests tab), `web-ext lint`, and an unsigned build artifact.
-- **`vX.Y.Z` tags**: tests, lint, a version check, AMO signing, then publishing to the `updates` branch.
+- **Every commit**: unit tests and end-to-end tests (results in the Tests tab, failure screenshots as artifacts), `web-ext lint`, and an unsigned build artifact.
+- **`vX.Y.Z` tags**: unit and end-to-end tests, lint, a version check, AMO signing, then publishing to the `updates` branch.
+
+The `e2e` job runs on `cimg/node:<version>-browsers` and installs Firefox and geckodriver with the `circleci/browser-tools` orb.

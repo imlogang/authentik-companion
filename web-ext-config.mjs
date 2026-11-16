@@ -6,6 +6,8 @@ export default {
     "README.md",
     "scripts",
     "test",
+    "e2e",
+    "reports",
   ],
   build: {
     overwriteDest: true,
