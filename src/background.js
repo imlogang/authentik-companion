@@ -7,6 +7,7 @@ import {
   getMe,
 } from "./lib/authentik.js";
 import { searchApps } from "./lib/app-search.js";
+import { coalesce } from "./lib/coalesce.js";
 import { checkApps } from "./lib/health.js";
 import { noteLaunch } from "./lib/usage.js";
 
@@ -22,13 +23,10 @@ const OMNIBOX_SUGGESTIONS = 6;
 
 const COLORS = { bad: "#d93025", warn: "#f29900", muted: "#80868b" };
 
-let inFlight = null;
-
-// Coalesces concurrent refreshes (alarm + popup opening at the same time).
-function refresh(opts = {}) {
-  if (!inFlight) inFlight = doRefresh(opts).finally(() => (inFlight = null));
-  return inFlight;
-}
+// Coalesces concurrent refreshes (alarm + popup opening at the same time). A
+// forced refresh (after a settings change) that arrives mid-refresh runs again
+// afterwards, since the in-flight one read the old settings.
+const refresh = coalesce((opts) => doRefresh(opts), (opts) => Boolean(opts.forceApps));
 
 async function doRefresh({ forceApps = false } = {}) {
   const settings = await getSettings();
@@ -170,12 +168,9 @@ async function onSsoFound(tab, label) {
   }
 }
 
-let healthInFlight = null;
-
-function refreshHealth(opts) {
-  if (!healthInFlight) healthInFlight = doRefreshHealth(opts).finally(() => (healthInFlight = null));
-  return healthInFlight;
-}
+// Same for health checks: a maxAgeMs: 0 request (permissions or settings just
+// changed) must not be absorbed by a check that started before the change.
+const refreshHealth = coalesce((opts) => doRefreshHealth(opts), (opts) => opts.maxAgeMs === 0);
 
 async function doRefreshHealth({ maxAgeMs = HEALTH_MAX_AGE_MS } = {}) {
   const settings = await getSettings();
