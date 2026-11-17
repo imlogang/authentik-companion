@@ -85,7 +85,9 @@ Copies older than 0.2.0 have no `update_url`, so install 0.2.0 by hand once.
 
 `.circleci/config.yml`:
 
-- **Every commit**: unit tests and end-to-end tests (results in the Tests tab, failure screenshots as artifacts), `web-ext lint`, and an unsigned build artifact.
-- **`vX.Y.Z` tags**: unit and end-to-end tests, lint, a version check, AMO signing, then publishing to the `updates` branch.
+- **Every commit**: unit tests and end-to-end tests (results in the Tests tab, failure screenshots as artifacts), `web-ext lint`, a Trivy CVE scan of `package-lock.json`, and an unsigned build artifact.
+- **`vX.Y.Z` tags**: unit and end-to-end tests, lint, the Trivy scan, a version check, AMO signing, then publishing to the `updates` branch.
+
+The `trivy` job fails on fixable HIGH or CRITICAL CVEs, dev dependencies included: the extension ships no npm packages, but signing and publishing run the dev tooling with the AMO and GitHub secrets. It uses `install_trivy`/`run_trivy` from the `logan/reusable-commands` orb.
 
 The `e2e` job runs on `cimg/node:<version>-browsers` and installs Firefox and geckodriver with the `circleci/browser-tools` orb.
