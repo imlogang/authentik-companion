@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { By, until } from "selenium-webdriver";
+import { readFileSync } from "node:fs";
 import { AUTH_URL, startFakeAuthentik } from "./fake-authentik.js";
 import { inExtension, openExtensionPage, screenshot, startFirefox, waitFor, waitForText } from "./firefox.js";
 
@@ -83,6 +84,12 @@ describe("authentik Companion", () => {
     await waitForText(driver, By.id("status-text"), "Not connected");
     assert.equal(await driver.findElement(By.id("primary")).getText(), "Set up");
     await waitForBadge("?");
+  });
+
+  e2e("settings page shows the installed version", async () => {
+    const { version } = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
+    await openOptions();
+    assert.equal(await driver.findElement(By.id("version")).getText(), `v${version}`);
   });
 
   e2e("rejects an invalid authentik URL", async () => {

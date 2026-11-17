@@ -139,4 +139,5 @@ $("grant-apps-health").addEventListener("click", () => {
     .catch((err) => setStatus("health-status", err.message, "bad"));
 });
 
+$("version").textContent = `v${browser.runtime.getManifest().version}`;
 render();
