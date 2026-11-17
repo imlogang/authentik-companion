@@ -3,6 +3,7 @@ version: 2.1
 orbs:
   node: circleci/node@7.2.1
   browser-tools: circleci/browser-tools@2.4.3
+  reusable-commands: logan/reusable-commands@0.0.5
 
 executors:
   node:
@@ -61,6 +62,18 @@ jobs:
       - store_artifacts:
           path: reports/e2e
           destination: e2e-screenshots
+
+  # CVE scan of package-lock.json. Every dependency is a devDependency (the
+  # extension ships none), but sign and publish-update run them with the AMO
+  # and GitHub secrets, so dev deps are included.
+  trivy:
+    executor: node
+    steps:
+      - checkout
+      - reusable-commands/install_trivy
+      - reusable-commands/run_trivy:
+          scan_directory: true
+          include_dev_deps: true
 
   lint:
     executor: node
@@ -123,11 +136,13 @@ workflows:
       - test
       - lint
       - e2e
+      - trivy
       - build:
           requires:
             - test
             - lint
             - e2e
+            - trivy
 
   release-workflow:
     jobs:
@@ -141,6 +156,8 @@ workflows:
           filters: *release-tags
       - e2e:
           filters: *release-tags
+      - trivy:
+          filters: *release-tags
       - sign:
           context:
             - amo
@@ -148,6 +165,7 @@ workflows:
             - test
             - lint
             - e2e
+            - trivy
           filters: *release-tags
       - publish-update:
           context:
