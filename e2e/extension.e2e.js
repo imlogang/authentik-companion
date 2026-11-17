@@ -61,9 +61,7 @@ async function waitForBadge(expected) {
   });
 }
 
-// Same as the options page saving a setting: forces a refetch of apps. Sent
-// from the options page, because opening the popup starts a refresh that a
-// settings change would join instead of forcing a new fetch.
+// Same as the options page saving a setting: forces a refetch of apps.
 async function settingsChanged() {
   await openOptions();
   await inExtension(driver, () => browser.runtime.sendMessage({ type: "settingsChanged" }));
@@ -128,6 +126,27 @@ describe("authentik Companion", () => {
     await openPopup();
     await waitFor(driver, async () => (await appNames()).length === 3, "apps missing after fallback");
     fake.state.legacyAppsEndpoint = false;
+  });
+
+  e2e("a settings change during a refresh still refetches apps", async () => {
+    await openOptions();
+    // Hold a refresh open, as when the popup opens or the alarm fires.
+    fake.state.meDelayMs = 1500;
+    fake.requests.length = 0;
+    await inExtension(driver, async () => {
+      browser.runtime.sendMessage({ type: "getPopupData" });
+    });
+    await waitFor(driver, async () => fake.requests.some((r) => r.path === "/api/v3/core/users/me/"));
+
+    // A new app appears and the settings change while that refresh is running.
+    fake.state.apps = [...fake.state.apps, { ...fake.state.apps[1], slug: "notes", name: "Notes" }];
+    fake.state.meDelayMs = 0;
+    await inExtension(driver, () => browser.runtime.sendMessage({ type: "settingsChanged" }));
+
+    await openPopup();
+    await waitFor(driver, async () => (await appNames()).includes("Notes"), "apps weren't refetched");
+    fake.reset();
+    await settingsChanged();
   });
 
   e2e("search filters the list", async () => {

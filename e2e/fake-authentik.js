@@ -70,6 +70,8 @@ export function defaultState() {
     // Serve the "My applications" list from the old endpoint only, as
     // authentik releases before @accessible did.
     legacyAppsEndpoint: false,
+    // Delay before answering /core/users/me/, to hold a refresh open.
+    meDelayMs: 0,
     apps: APPS,
   };
 }
@@ -94,8 +96,10 @@ function handleAuthentik(state, url, res) {
   if (!state.signedIn) return json(res, 403, { detail: "Authentication credentials were not provided." });
 
   switch (api) {
-    case "/core/users/me/":
-      return json(res, 200, { user: state.user });
+    case "/core/users/me/": {
+      const user = state.user;
+      return setTimeout(() => json(res, 200, { user }), state.meDelayMs);
+    }
     case "/core/authenticated_sessions/": {
       const expires = new Date(Date.now() + state.expiresInMinutes * 60_000).toISOString();
       return json(res, 200, paginate([
