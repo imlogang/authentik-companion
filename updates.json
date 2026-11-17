@@ -16,6 +16,11 @@
           "version": "0.2.2",
           "update_link": "https://gitea.logangodsey.com/imlogang/authentik-companion/raw/branch/updates/releases/authentik-companion-0.2.2.xpi",
           "update_hash": "sha256:8dadce59b519248b2c68011a3d1cdd096d282eeab5da9fe22b706be716e89e41"
+        },
+        {
+          "version": "0.3.0",
+          "update_link": "https://gitea.logangodsey.com/imlogang/authentik-companion/raw/branch/updates/releases/authentik-companion-0.3.0.xpi",
+          "update_hash": "sha256:d5262564da1ec807bab36f94ef66937e655cfb8ddef99c85b72a434badb055a9"
         }
       ]
     }
