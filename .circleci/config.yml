@@ -3,7 +3,7 @@ version: 2.1
 orbs:
   node: circleci/node@7.2.1
   browser-tools: circleci/browser-tools@2.4.3
-  reusable-commands: logan/reusable-commands@0.0.5
+  reusable-commands: logan/reusable-commands@0
 
 executors:
   node:
