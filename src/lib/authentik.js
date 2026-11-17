@@ -32,23 +32,33 @@ export async function getMe(baseUrl) {
   return data.user;
 }
 
-// Returns the ISO expiry of the browser's current session, or null if unknown.
-export async function getCurrentSessionExpiry(baseUrl, username) {
-  const query = new URLSearchParams({ page_size: "100", user__username: username });
-  const data = await apiGet(baseUrl, `/core/authenticated_sessions/?${query}`);
-  const current = (data.results || []).find((s) => s.current);
-  return current?.expires ?? null;
+export const MAX_PAGES = 20;
+
+// Yields each page's results in turn, up to MAX_PAGES pages.
+async function* pages(baseUrl, path) {
+  const sep = path.includes("?") ? "&" : "?";
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const data = await apiGet(baseUrl, `${path}${sep}page=${page}`);
+    yield data.results || [];
+    if (!data.pagination?.next) return;
+  }
 }
 
 async function listAllPages(baseUrl, path) {
   const results = [];
-  for (let page = 1; page <= 20; page++) {
-    const sep = path.includes("?") ? "&" : "?";
-    const data = await apiGet(baseUrl, `${path}${sep}page=${page}`);
-    results.push(...(data.results || []));
-    if (!data.pagination?.next) break;
-  }
+  for await (const page of pages(baseUrl, path)) results.push(...page);
   return results;
+}
+
+// Returns the ISO expiry of the browser's current session, or null if unknown.
+// Users with many sessions can have the current one past the first page.
+export async function getCurrentSessionExpiry(baseUrl, username) {
+  const query = new URLSearchParams({ page_size: "100", user__username: username });
+  for await (const page of pages(baseUrl, `/core/authenticated_sessions/?${query}`)) {
+    const current = page.find((s) => s.current);
+    if (current) return current.expires ?? null;
+  }
+  return null;
 }
 
 // Newer authentik exposes the "My applications" list at @accessible; older
