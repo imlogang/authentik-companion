@@ -8,13 +8,13 @@ orbs:
 executors:
   node:
     docker:
-      - image: cimg/node:26.13.1
+      - image: cimg/node:26.15.1
     resource_class: logan/small
   # Same Node image with Xvfb and browser libraries; Firefox and geckodriver
   # come from the browser-tools orb.
   node-browsers:
     docker:
-      - image: cimg/node:26.13.1-browsers
+      - image: cimg/node:26.15.1-browsers
     resource_class: logan/small
 
 commands:
