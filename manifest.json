@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "authentik Companion",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Unofficial companion for a self-hosted authentik: app launcher, session status, and one-click SSO sign-in.",
   "icons": {
     "48": "icons/icon.svg",
