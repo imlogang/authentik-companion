@@ -25,6 +25,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   width: 340px;
   margin: 0;
@@ -88,6 +92,16 @@ footer {
 
 .link:hover {
   text-decoration: underline;
+}
+
+.link:disabled {
+  color: var(--muted);
+  cursor: default;
+  text-decoration: none;
+}
+
+.bookmark-tab {
+  margin-right: auto;
 }
 
 #search {

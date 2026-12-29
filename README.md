@@ -3,6 +3,7 @@
 An unofficial Firefox extension for a self-hosted [authentik](https://goauthentik.io).
 
 - **App launcher**: the toolbar popup lists your authentik applications (the same set as "My applications"), grouped and searchable. Star apps to pin them to the **Favorites** tab; the **Recent** tab shows what you opened last.
+- **Bookmarks**: add sites that don't sign in through authentik (e.g. claude.ai) from the popup ("Bookmark this tab") or the settings page. They appear in the launcher with your apps, in their own groups, and work with search, Favorites, Recent and the address-bar search. They're saved with Firefox Sync, so they follow you to other Firefoxes signed in to the same Mozilla account.
 - **Address-bar search**: type `ak` and a space in the address bar, then part of an app's name (`ak son`), and pick a suggestion or press Enter to open the best match.
 - **App health**: each app in the launcher gets a green or red dot from a quick request to its launch URL every few minutes. A redirect to the login page counts as up; gateway errors (502/503/504), timeouts and connection failures count as down.
 - **Session status**: the toolbar badge shows `!` when you're signed out and a countdown like `8m` when your session is about to expire. You also get a notification before it expires.
@@ -19,6 +20,7 @@ Permissions are requested only when needed:
 | Your authentik site | Read your user, session expiry and app list |
 | Each app's site (optional) | Requested when you turn on health dots or sign-in detection. Used for health checks and the detector; apps without access show no health dot |
 | `storage`, `alarms`, `notifications`, `scripting` | Settings, the once-a-minute session check, expiry warnings, registering the detector |
+| `activeTab` | Read the current tab's address and title when you click "Bookmark this tab" in the popup |
 
 ## Development
 
@@ -43,7 +45,7 @@ docker run --rm -v "$PWD":/app -w /app node:24-alpine sh -c "npm install && npm 
 
 `e2e/` loads the built extension into a headless Firefox with Selenium and runs it against a fake authentik (`e2e/fake-authentik.js`). That one server acts as Firefox's proxy for every hostname: `auth.test` is the authentik API, and `dash.test`, `wiki.test` and `down.test` are apps (a login page with an SSO button, a plain page, and a 502). Requests are HTTPS because MV3 extension pages upgrade insecure requests. The server terminates the tunnels with a throwaway self-signed certificate made by `openssl`, which the session accepts.
 
-The tests cover connecting, the app list (including the pre-`@accessible` fallback), search, signed-out and expiring badges, health dots, favorites and recents, and SSO detection with auto-click.
+The tests cover connecting, the app list (including the pre-`@accessible` fallback), search, signed-out and expiring badges, health dots, favorites and recents, SSO detection with auto-click, and bookmarks (adding, editing and removing them on the settings page, listing and launching them from the popup, and "Bookmark this tab").
 
 Requirements: Firefox 142 or newer and `openssl`. Selenium finds or downloads geckodriver itself. Set `FIREFOX_BIN` to use a specific Firefox and `E2E_HEADFUL=1` to watch it run. Screenshots of failed tests land in `reports/e2e/`.
 
