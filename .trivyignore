@@ -1,0 +1,4 @@
+# web-ext > addons-linter > cheerio 1.2.0 pins domutils ^3 and parse5 ^7; DoS only, reached by linting our own HTML. Re-check when cheerio allows the fixed majors.
+CVE-2026-145164 exp:2027-03-31
+CVE-2026-145165 exp:2027-03-31
+CVE-2026-133245 exp:2027-03-31
