@@ -154,8 +154,6 @@ export async function startFakeAuthentik() {
         return html(res, 200, "<title>Wiki</title><h1>Wiki</h1>");
       case "chat.test":
         return html(res, 200, "<title>Chat</title><h1>Chat</h1>");
-      case "docs.test":
-        return html(res, 200, "<title>Docs</title><h1>Docs</h1>");
       case "down.test":
         return html(res, 502, "<h1>502 Bad Gateway</h1>");
       default:
