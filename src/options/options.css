@@ -74,7 +74,8 @@ label {
 }
 
 input[type="url"],
-input[type="number"] {
+input[type="number"],
+input[type="text"] {
   flex: 1;
   min-width: 0;
   padding: 7px 9px;
@@ -120,4 +121,25 @@ button {
 
 .status.bad {
   color: var(--bad);
+}
+
+.bookmark-list:empty {
+  display: none;
+}
+
+.bookmark-row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr 84px;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.bookmark-row button {
+  width: 100%;
+}
+
+button.secondary {
+  background: none;
+  color: var(--muted);
+  border: 1px solid var(--border);
 }

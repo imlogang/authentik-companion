@@ -1,4 +1,12 @@
 import { getSettings, normalizeBaseUrl, originPattern } from "../lib/settings.js";
+import {
+  KEY_PREFIX,
+  findByUrl,
+  loadBookmarks,
+  makeBookmark,
+  removeBookmark,
+  saveBookmark,
+} from "../lib/bookmarks.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -15,6 +23,7 @@ function setStatus(id, text, kind = "") {
 async function notifyBackground() {
   await browser.runtime.sendMessage({ type: "settingsChanged" });
   await render();
+renderBookmarks();
 }
 
 async function render() {
@@ -139,5 +148,98 @@ $("grant-apps-health").addEventListener("click", () => {
     .catch((err) => setStatus("health-status", err.message, "bad"));
 });
 
+function textInput(value, label) {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.value = value;
+  input.setAttribute("aria-label", label);
+  return input;
+}
+
+function bookmarkRow(bookmark) {
+  const row = document.createElement("div");
+  row.className = "bookmark-row";
+  row.dataset.id = bookmark.id;
+  const fields = {
+    name: textInput(bookmark.name, "Name"),
+    url: textInput(bookmark.url, "URL"),
+    group: textInput(bookmark.group, "Group"),
+  };
+  fields.url.spellcheck = false;
+  const save = async () => {
+    const updated = makeBookmark({
+      id: bookmark.id,
+      name: fields.name.value,
+      url: fields.url.value,
+      group: fields.group.value,
+    });
+    if (!updated) {
+      setStatus("bookmark-status", "Enter a valid web address, like claude.ai", "bad");
+      return;
+    }
+    setStatus("bookmark-status", "");
+    await saveBookmark(updated);
+  };
+  for (const input of Object.values(fields)) input.addEventListener("change", save);
+
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "secondary";
+  remove.textContent = "Remove";
+  remove.onclick = () => removeBookmark(bookmark.id);
+
+  row.append(fields.name, fields.url, fields.group, remove);
+  return row;
+}
+
+async function renderBookmarks() {
+  const list = $("bookmark-list");
+  const bookmarks = await loadBookmarks();
+  const rows = new Map([...list.children].map((row) => [row.dataset.id, row]));
+  const next = bookmarks.map((bookmark) => {
+    const row = rows.get(bookmark.id);
+    if (!row) return bookmarkRow(bookmark);
+    if (!row.contains(document.activeElement)) {
+      const [name, url, group] = row.querySelectorAll("input");
+      name.value = bookmark.name;
+      url.value = bookmark.url;
+      group.value = bookmark.group;
+    }
+    return row;
+  });
+  list.replaceChildren(...next);
+}
+
+$("bookmark-add").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("bookmark-name");
+  const url = $("bookmark-url");
+  const group = $("bookmark-group");
+  const bookmark = makeBookmark({
+    id: crypto.randomUUID(),
+    name: name.value,
+    url: url.value,
+    group: group.value.trim() ? group.value : undefined,
+  });
+  if (!bookmark) {
+    setStatus("bookmark-status", "Enter a valid web address, like claude.ai", "bad");
+    return;
+  }
+  const existing = findByUrl(await loadBookmarks(), bookmark.url);
+  if (existing) {
+    setStatus("bookmark-status", `Already bookmarked as "${existing.name}".`, "bad");
+    return;
+  }
+  await saveBookmark(bookmark);
+  setStatus("bookmark-status", `Added "${bookmark.name}".`, "ok");
+  name.value = url.value = group.value = "";
+  name.focus();
+});
+
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && Object.keys(changes).some((key) => key.startsWith(KEY_PREFIX))) renderBookmarks();
+});
+
 $("version").textContent = `v${browser.runtime.getManifest().version}`;
 render();
+renderBookmarks();

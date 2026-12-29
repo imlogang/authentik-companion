@@ -1,5 +1,14 @@
 import { searchApps } from "../lib/app-search.js";
 import { noteLaunch, pickApps, toggleFavorite } from "../lib/usage.js";
+import {
+  KEY_PREFIX,
+  bookmarkableTab,
+  findByUrl,
+  loadBookmarks,
+  makeBookmark,
+  saveBookmark,
+  toEntry,
+} from "../lib/bookmarks.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -12,12 +21,18 @@ const EMPTY_TEXT = {
 const HEALTH_TITLE = { up: "Reachable", down: "Not responding" };
 
 let apps = [];
+let bookmarks = [];
+let currentTab = null;
 let baseUrl = "";
 let favorites = [];
 let recents = [];
 let health = {};
 let showHealth = true;
 let tab = "all";
+
+function entries() {
+  return [...apps, ...bookmarks.map(toEntry)];
+}
 
 function openTab(url) {
   browser.tabs.create({ url });
@@ -165,20 +180,21 @@ function renderApps() {
 
   // Searching always covers every app, whichever tab is open.
   $("tabs").classList.toggle("searching", Boolean(query));
+  const all = entries();
   if (query) {
-    const matches = searchApps(apps, query);
+    const matches = searchApps(all, query);
     if (!matches.length) return showEmpty(container, "No matching apps");
     for (const app of matches) container.append(appRow(app));
     return;
   }
 
-  if (!apps.length) return;
-  if (tab === "all") return renderGrouped(container, apps);
+  if (!all.length) return;
+  if (tab === "all") return renderGrouped(container, all);
 
   const list =
     tab === "favorites"
-      ? pickApps(apps, favorites).sort((a, b) => a.name.localeCompare(b.name))
-      : pickApps(apps, recents);
+      ? pickApps(all, favorites).sort((a, b) => a.name.localeCompare(b.name))
+      : pickApps(all, recents);
   if (!list.length) return showEmpty(container, EMPTY_TEXT[tab]);
   for (const app of list) container.append(appRow(app));
 }
@@ -191,11 +207,29 @@ function selectTab(name) {
   renderApps();
 }
 
-function showApps(list) {
+function showApps(list = apps) {
   apps = list;
-  $("search").hidden = apps.length < 6;
-  $("tabs").hidden = !apps.length;
+  const count = entries().length;
+  $("search").hidden = count < 6;
+  $("tabs").hidden = !count;
   renderApps();
+}
+
+function updateBookmarkButton() {
+  const btn = $("bookmark-tab");
+  btn.hidden = !currentTab;
+  if (!currentTab) return;
+  const saved = Boolean(findByUrl(bookmarks, currentTab.url));
+  btn.disabled = saved;
+  btn.textContent = saved ? "Bookmarked" : "Bookmark this tab";
+}
+
+async function bookmarkCurrentTab() {
+  const bookmark = makeBookmark({ id: crypto.randomUUID(), name: currentTab.title, url: currentTab.url });
+  await saveBookmark(bookmark);
+  bookmarks = await loadBookmarks();
+  updateBookmarkButton();
+  showApps();
 }
 
 async function init() {
@@ -211,10 +245,16 @@ async function init() {
       browser.storage.local.set({ popupTab: tab });
     };
   }
-  browser.storage.onChanged.addListener((changes, area) => {
+  $("bookmark-tab").onclick = () => bookmarkCurrentTab();
+  browser.storage.onChanged.addListener(async (changes, area) => {
     if (area === "session" && changes.health) {
       health = changes.health.newValue || {};
       renderApps();
+    }
+    if (area === "sync" && Object.keys(changes).some((key) => key.startsWith(KEY_PREFIX))) {
+      bookmarks = await loadBookmarks();
+      updateBookmarkButton();
+      showApps();
     }
   });
 
@@ -234,8 +274,12 @@ async function init() {
   recents = cached.recents || [];
   showHealth = cached.showHealth ?? true;
   tab = TABS.includes(cached.popupTab) ? cached.popupTab : "all";
+  bookmarks = await loadBookmarks();
   selectTab(tab);
   showApps(cached.apps || []);
+  const [active] = await browser.tabs.query({ active: true, currentWindow: true });
+  currentTab = bookmarkableTab(active);
+  updateBookmarkButton();
 
   const data = await browser.runtime.sendMessage({ type: "getPopupData" });
   baseUrl = data.baseUrl;

@@ -7,6 +7,7 @@ import {
   getMe,
 } from "./lib/authentik.js";
 import { searchApps } from "./lib/app-search.js";
+import { launcherEntries } from "./lib/bookmarks.js";
 import { coalesce } from "./lib/coalesce.js";
 import { checkApps } from "./lib/health.js";
 import { noteLaunch } from "./lib/usage.js";
@@ -207,7 +208,8 @@ function openUrl(url, disposition) {
 // Picking a suggestion hands us its launch URL; pressing Enter on plain text
 // opens the best match, or authentik itself when nothing matches.
 async function onOmniboxEntered(text, disposition) {
-  const { apps = [] } = await browser.storage.local.get("apps");
+  const { apps: cached = [] } = await browser.storage.local.get("apps");
+  const apps = await launcherEntries(cached);
   const app = apps.find((a) => a.launchUrl === text) || searchApps(apps, text)[0];
   if (app) {
     await noteLaunch(app.slug);
@@ -219,7 +221,8 @@ async function onOmniboxEntered(text, disposition) {
 }
 
 async function onOmniboxChanged(text, suggest) {
-  const { apps = [] } = await browser.storage.local.get("apps");
+  const { apps: cached = [] } = await browser.storage.local.get("apps");
+  const apps = await launcherEntries(cached);
   suggest(
     searchApps(apps, text)
       .slice(0, OMNIBOX_SUGGESTIONS)

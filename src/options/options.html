@@ -26,6 +26,22 @@
       </section>
 
       <section>
+        <h2>Bookmarks</h2>
+        <p class="hint">
+          Sites that don't sign in through authentik. They show in the launcher and the
+          <code>ak</code> address-bar search, and sync between your Firefoxes when Firefox Sync is on.
+        </p>
+        <div id="bookmark-list" class="bookmark-list"></div>
+        <form id="bookmark-add" class="bookmark-row">
+          <input id="bookmark-name" type="text" placeholder="Name" aria-label="Name" />
+          <input id="bookmark-url" type="text" placeholder="claude.ai" aria-label="URL" spellcheck="false" />
+          <input id="bookmark-group" type="text" placeholder="Bookmarks" aria-label="Group" />
+          <button type="submit">Add</button>
+        </form>
+        <p id="bookmark-status" class="status" role="status"></p>
+      </section>
+
+      <section>
         <h2>Session warnings</h2>
         <label for="warn-minutes">Warn when the session expires within</label>
         <div class="row narrow">
