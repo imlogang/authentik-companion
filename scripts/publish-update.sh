@@ -1,6 +1,4 @@
 #!/bin/bash
-# Commits the signed .xpi and a refreshed updates.json to the "updates" branch.
-# Gitea mirrors that branch, and installed copies poll it through update_url.
 # Needs GITHUB_UPDATES_TOKEN (fine-grained, Contents: read and write on this repo).
 set -euo pipefail
 
