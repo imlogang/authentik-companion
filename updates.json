@@ -4,28 +4,33 @@
       "updates": [
         {
           "version": "0.2.0",
-          "update_link": "https://gitea.logangodsey.com/imlogang/authentik-companion/raw/branch/updates/releases/authentik-companion-0.2.0.xpi",
+          "update_link": "https://raw.githubusercontent.com/imlogang/authentik-companion/updates/releases/authentik-companion-0.2.0.xpi",
           "update_hash": "sha256:7ddea6d4f8ca5f538e05b168572a2f9f7adce1573e989e168e7d12a4837b2d88"
         },
         {
           "version": "0.2.1",
-          "update_link": "https://gitea.logangodsey.com/imlogang/authentik-companion/raw/branch/updates/releases/authentik-companion-0.2.1.xpi",
+          "update_link": "https://raw.githubusercontent.com/imlogang/authentik-companion/updates/releases/authentik-companion-0.2.1.xpi",
           "update_hash": "sha256:4247a538ca437a2d1a93a095226e22860e6a0e01ebc8c59e319be4f7bec0fbcf"
         },
         {
           "version": "0.2.2",
-          "update_link": "https://gitea.logangodsey.com/imlogang/authentik-companion/raw/branch/updates/releases/authentik-companion-0.2.2.xpi",
+          "update_link": "https://raw.githubusercontent.com/imlogang/authentik-companion/updates/releases/authentik-companion-0.2.2.xpi",
           "update_hash": "sha256:8dadce59b519248b2c68011a3d1cdd096d282eeab5da9fe22b706be716e89e41"
         },
         {
           "version": "0.3.0",
-          "update_link": "https://gitea.logangodsey.com/imlogang/authentik-companion/raw/branch/updates/releases/authentik-companion-0.3.0.xpi",
+          "update_link": "https://raw.githubusercontent.com/imlogang/authentik-companion/updates/releases/authentik-companion-0.3.0.xpi",
           "update_hash": "sha256:d5262564da1ec807bab36f94ef66937e655cfb8ddef99c85b72a434badb055a9"
         },
         {
           "version": "0.4.0",
-          "update_link": "https://gitea.logangodsey.com/imlogang/authentik-companion/raw/branch/updates/releases/authentik-companion-0.4.0.xpi",
+          "update_link": "https://raw.githubusercontent.com/imlogang/authentik-companion/updates/releases/authentik-companion-0.4.0.xpi",
           "update_hash": "sha256:54cde8090172989e6a4d8278fab4674e95754f622301de316a6db6bcac22576c"
+        },
+        {
+          "version": "0.4.1",
+          "update_link": "https://raw.githubusercontent.com/imlogang/authentik-companion/updates/releases/authentik-companion-0.4.1.xpi",
+          "update_hash": "sha256:e1fc42f2a73f0f8da19f04faf14e4e31dc915279968e5f375da256c56216f7a5"
         }
       ]
     }
