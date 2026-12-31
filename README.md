@@ -79,9 +79,11 @@ Mozilla runs an automated review on each upload, so the job can take a few minut
 
 ### Auto-updates
 
-The manifest's `update_url` points at `updates.json` on the `updates` branch of the Gitea mirror (`gitea.logangodsey.com`, reachable only on the home network). Firefox checks it about once a day, and Gitea syncs the mirror every 8 hours, so a release can take up to a day or so to arrive. To update right away, go to `about:addons` → gear menu → **Check for Updates**. You can also sync the mirror first from its Gitea settings.
+The manifest's `update_url` points at `updates.json` on this repo's `updates` branch, served from `raw.githubusercontent.com` (the repo must stay public for that to work). Firefox checks it about once a day. To update right away, go to `about:addons` → gear menu → **Check for Updates**.
 
-Copies older than 0.2.0 have no `update_url`, so install 0.2.0 by hand once.
+To install on a new computer, download the latest signed `.xpi` from <https://github.com/imlogang/authentik-companion/tree/updates/releases>, then in `about:addons` use the gear menu → **Install Add-on From File…**. It keeps itself up to date from then on.
+
+Copies from 0.2.0 to 0.4.0 check the old Gitea mirror instead. They switch to GitHub once they get 0.4.1, either from the mirror or by installing 0.4.1 by hand as above. Copies older than 0.2.0 have no `update_url` and need installing by hand.
 
 ## CI
 

@@ -1,17 +1,12 @@
-// Adds a release to updates.json, the self-hosted update manifest Firefox polls
-// via browser_specific_settings.gecko.update_url.
-//
-//   node scripts/update-json.js <updates.json> <signed .xpi>
-//
-// The .xpi must already sit at releases/<name> next to updates.json, which is
-// the layout of the "updates" branch that Gitea mirrors.
+// node scripts/update-json.js <updates.json> <signed .xpi>
+// The .xpi must already sit at releases/<name> next to updates.json, the
+// layout of the "updates" branch.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const UPDATES_BASE_URL =
-  "https://gitea.logangodsey.com/imlogang/authentik-companion/raw/branch/updates";
+export const UPDATES_BASE_URL = "https://raw.githubusercontent.com/imlogang/authentik-companion/updates";
 
 export function addRelease(updates, { id, version, link, hash }) {
   const entries = updates?.addons?.[id]?.updates || [];
@@ -24,6 +19,22 @@ export function addRelease(updates, { id, version, link, hash }) {
   };
 }
 
+export function rebaseLinks(updates, base) {
+  const addons = Object.fromEntries(
+    Object.entries(updates?.addons || {}).map(([id, addon]) => [
+      id,
+      {
+        ...addon,
+        updates: (addon.updates || []).map((entry) => ({
+          ...entry,
+          update_link: `${base}/releases/${entry.update_link.split("/").pop()}`,
+        })),
+      },
+    ]),
+  );
+  return { ...updates, addons };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [updatesPath, xpiPath] = process.argv.slice(2);
   if (!updatesPath || !xpiPath) {
@@ -31,7 +42,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(2);
   }
   const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url)));
-  const existing = existsSync(updatesPath) ? JSON.parse(readFileSync(updatesPath)) : {};
+  const existing = rebaseLinks(existsSync(updatesPath) ? JSON.parse(readFileSync(updatesPath)) : {}, UPDATES_BASE_URL);
   const updated = addRelease(existing, {
     id: manifest.browser_specific_settings.gecko.id,
     version: manifest.version,
